@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Clear MCP 管理平台</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; background: #f5f6fa; color: #2c3e50; }
+header { background: #2c3e50; color: #fff; padding: 18px 32px; display: flex; align-items: center; gap: 12px; }
+header .logo { width: 34px; height: 34px; background: #3498db; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; }
+header h1 { font-size: 20px; font-weight: 600; }
+header .sub { color: #95a5a6; font-size: 13px; margin-left: 8px; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 60px; }
+.card { background: #fff; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); padding: 20px 24px; margin-bottom: 20px; }
+.card h2 { font-size: 17px; margin-bottom: 14px; padding-left: 10px; border-left: 4px solid #3498db; }
+.key-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.key-box { font-family: Consolas, monospace; background: #ecf0f1; border: 1px solid #d0d7de; border-radius: 6px; padding: 8px 12px; font-size: 14px; word-break: break-all; }
+.btn { border: none; border-radius: 6px; padding: 7px 14px; cursor: pointer; font-size: 13px; background: #3498db; color: #fff; }
+.btn:hover { background: #2e86d0; }
+.btn.gray { background: #95a5a6; }
+.btn.gray:hover { background: #7f8c8d; }
+.tip { color: #7f8c8d; font-size: 12px; margin-top: 8px; }
+pre { background: #23272e; color: #d8dee9; border-radius: 8px; padding: 14px 16px; font-size: 13px; line-height: 1.6; overflow-x: auto; font-family: Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+th, td { border: 1px solid #e1e4e8; padding: 8px 10px; text-align: left; }
+th { background: #f0f3f7; }
+.mcp-card { border: 1px solid #e1e4e8; border-radius: 10px; padding: 16px 20px; cursor: pointer; transition: box-shadow .15s; margin-bottom: 14px; }
+.mcp-card:hover { box-shadow: 0 2px 10px rgba(52,152,219,.18); }
+.mcp-card.open { border-color: #3498db; }
+.mcp-head { display: flex; align-items: center; gap: 12px; }
+.mcp-ico { width: 42px; height: 42px; background: #eaf4fd; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.mcp-name { font-weight: 600; font-size: 15px; font-family: Consolas, monospace; }
+.ep-path { font-family: Consolas, monospace; color: #8e44ad; font-size: 12px; margin-left: 10px; background: #f4ecf7; padding: 2px 8px; border-radius: 8px; }
+.badge { display: inline-block; background: #eaf7ea; color: #27ae60; font-size: 12px; border-radius: 10px; padding: 2px 10px; margin-left: 8px; }
+.mcp-desc { color: #7f8c8d; font-size: 13px; margin-top: 8px; }
+.detail { margin-top: 14px; border-top: 1px dashed #e1e4e8; padding-top: 14px; }
+.tool-block { margin-top: 16px; }
+.tool-block h3 { font-size: 14px; margin-bottom: 6px; color: #2c3e50; font-family: Consolas, monospace; }
+.tool-block p { font-size: 13px; color: #555; margin-bottom: 8px; }
+.steps { font-size: 14px; line-height: 2; }
+.steps b { color: #3498db; }
+.hidden { display: none; }
+h4.sec { font-size: 13px; color: #7f8c8d; margin: 16px 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">C</div>
+  <h1>Clear MCP 管理平台</h1>
+  <span class="sub">统一 MCP 网关 · 单进程多端点 · API Key 鉴权</span>
+</header>
+<main>
+
+  <div class="card">
+    <h2>我的 API Key</h2>
+    <div class="key-row">
+      <span class="key-box" id="apiKey">加载中…</span>
+      <button class="btn" onclick="copyKey()">复制</button>
+      <button class="btn gray" onclick="toggleKey()" id="toggleBtn">隐藏</button>
+    </div>
+    <p class="tip">Key 配置在服务端 appsetting.json（api_key 字段），修改后即时生效，无需重启。所有 MCP 端点共用此 Key。</p>
+  </div>
+
+  <div class="card">
+    <h2>快速开始（3 步接入）</h2>
+    <div class="steps">
+      <b>1.</b> 复制上方 API Key。<br />
+      <b>2.</b> 在 AI 客户端（Trae / Claude / Cursor 等）的 MCP 配置中添加下面的 JSON（按需只保留你要用的 MCP）。<br />
+      <b>3.</b> 让 AI 直接使用工具：如「查一下 Dev 环境有哪些表」「给 oss 里的 xx 文件生成下载链接」。
+    </div>
+    <pre id="traeCfg">加载中…</pre>
+    <p class="tip">传输协议为 streamable-http；key 拼在 URL 上（?key=xxx），程序化调用也可改用请求头 X-API-Key。</p>
+  </div>
+
+  <div class="card">
+    <h2>MCP 列表（点击卡片展开调用说明）</h2>
+
+    <div class="mcp-card" id="card-db">
+      <div class="mcp-head" onclick="toggleCard('db')">
+        <div class="mcp-ico">🗄️</div>
+        <div>
+          <span class="mcp-name">db</span><span class="ep-path" id="ep-db">/mcp/db</span><span class="badge">3 个工具</span>
+        </div>
+      </div>
+      <div class="mcp-desc">SQL Server 数据库工具：环境列表 / 表结构 / 只读查询。数据库账号密码仅存服务端，任何工具不回传。</div>
+
+      <div id="detail-db" class="detail hidden">
+        <h4 class="sec">端点与接入配置</h4>
+        <pre id="cfg-db">加载中…</pre>
+
+        <div class="tool-block">
+          <h3>1. get_environments</h3>
+          <p>获取可用的数据库环境名称列表（Dev / Test / UAT / 正式），只返回环境名称，不含任何连接地址、账号或密码。</p>
+          <table>
+            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+            <tr><td>（无参数）</td><td>—</td><td>—</td><td>直接调用即可</td></tr>
+          </table>
+        </div>
+
+        <div class="tool-block">
+          <h3>2. get_table_schema</h3>
+          <p>获取指定环境的数据库表结构。不传 tables 时返回全量：每张表的表名、表备注，以及全部字段明细（字段名、类型、是否可空、字段备注描述）和索引信息。带 24 小时磁盘缓存。</p>
+          <table>
+            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+            <tr><td>environment</td><td>string</td><td>是</td><td>环境名称，通过 get_environments 获取</td></tr>
+            <tr><td>tables</td><td>string</td><td>否</td><td>逗号分隔的表名关键字（子串、不区分大小写），只返回匹配的表；不传返回全量</td></tr>
+            <tr><td>force_refresh</td><td>bool</td><td>否</td><td>跳过缓存强制重查，默认 false</td></tr>
+          </table>
+        </div>
+
+        <div class="tool-block">
+          <h3>3. query_sql</h3>
+          <p>对指定环境执行只读 SELECT 查询，返回列名和 rows 数据行（按下标对齐；未写 TOP 时默认最多返回 10 行）。禁止 INSERT / UPDATE / DELETE / DDL 等写操作和存储过程。</p>
+          <table>
+            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+            <tr><td>environment</td><td>string</td><td>是</td><td>环境名称，通过 get_environments 获取</td></tr>
+            <tr><td>sql</td><td>string</td><td>是</td><td>SQL Server 的 SELECT 查询语句</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="mcp-card" id="card-oss">
+      <div class="mcp-head" onclick="toggleCard('oss')">
+        <div class="mcp-ico">☁️</div>
+        <div>
+          <span class="mcp-name">oss</span><span class="ep-path" id="ep-oss">/mcp/oss</span><span class="badge">1 个工具</span>
+        </div>
+      </div>
+      <div class="mcp-desc">阿里云 OSS：生成带签名的临时下载 URL。AccessKey Secret 只参与签名，不出现在 URL 或返回值中。</div>
+
+      <div id="detail-oss" class="detail hidden">
+        <h4 class="sec">端点与接入配置</h4>
+        <pre id="cfg-oss">加载中…</pre>
+
+        <div class="tool-block">
+          <h3>oss_sign_url</h3>
+          <p>批量生成阿里云 OSS 文件的带签名临时访问 URL（只读下载），默认有效期 24 小时。一次调用可同时签多个文件。按 bucket_name 定位目标存储（服务端已登记 cleartest1 / clearsitepro，各自对应不同 AccessKey）。</p>
+          <table>
+            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+            <tr><td>object_keys</td><td>string[]</td><td>是</td><td>OSS 对象键数组（文件完整路径，不含 bucket 名），如 ["upload/2026/报告.pdf", "case/1.jpg"]，一次可传多个</td></tr>
+            <tr><td>bucket_name</td><td>string</td><td>是</td><td>目标 OSS bucket 名称（须为服务端已登记的 bucket，如 cleartest1 / clearsitepro），不存在则直接报错并返回可用列表</td></tr>
+            <tr><td>expire_hours</td><td>int</td><td>否</td><td>签名有效期（小时），默认 24，最大 168（7 天）</td></tr>
+            <tr><td>process</td><td>string</td><td>否</td><td>图片处理参数（如 image/resize,w_200），不传返回原始文件，对所有文件生效</td></tr>
+          </table>
+          <p>返回 bucket_name、count（成功数）/ total（总数）/ items 数组，顺序与入参一致；单个 key 失败不影响其他，失败项带 error 字段。</p>
+        </div>
+
+        <div class="tool-block">
+          <h3>服务端配置</h3>
+          <p>appsetting.json 的 oss 节点配置 endpoint / access_key_id / access_key_secret / bucket_name，修改即时生效无需重启。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mcp-card" id="card-crypto">
+      <div class="mcp-head" onclick="toggleCard('crypto')">
+        <div class="mcp-ico">🔐</div>
+        <div>
+          <span class="mcp-name">crypto</span><span class="ep-path" id="ep-crypto">/mcp/crypto</span><span class="badge">4 个工具</span>
+        </div>
+      </div>
+      <div class="mcp-desc">通用加解密：md5 / sha256 摘要、Base64 编解码、AES-256-CBC 对称加解密、DES 加解密（兼容 C# ClearUtil）。DES 默认密钥配置在服务端 appsetting.json。</div>
+
+      <div id="detail-crypto" class="detail hidden">
+        <h4 class="sec">端点与接入配置</h4>
+        <pre id="cfg-crypto">加载中…</pre>
+
+        <div class="tool-block">
+          <h3>crypto_hash</h3>
+          <p>计算文本哈希摘要，支持 md5（32 位）/ sha256（64 位），小写 hex 输出。</p>
+          <table>
+            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+            <tr><td>text</td><td>string</td><td>是</td><td>要计算哈希的文本（UTF-8）</td></tr>
+            <tr><td>algorithm</td><td>string</td><td>否</td><td>md5（默认）或 sha256</td></tr>
+          </table>
+        </div>
+
+        <div class="tool-block">
+          <h3>crypto_base64</h3>
+          <p>Base64 编码或解码文本。</p>
+          <table>
+            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+            <tr><td>text</td><td>string</td><td>是</td><td>要处理的文本（解码时传 Base64 字符串）</td></tr>
+            <tr><td>mode</td><td>string</td><td>否</td><td>encode 编码（默认）/ decode 解码</td></tr>
+          </table>
+        </div>
+
+        <div class="tool-block">
+          <h3>crypto_aes</h3>
+          <p>AES-256-CBC 对称加解密（随机 IV + PKCS7，Base64 输出，IV 拼在密文前 16 字节）。解密须传与加密一致的密钥。</p>
+          <table>
+            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+            <tr><td>text</td><td>string</td><td>是</td><td>明文（加密时）或 Base64 密文（解密时）</td></tr>
+            <tr><td>secret</td><td>string</td><td>是</td><td>密钥（任意长度文本，不足自动派生到 256 位）</td></tr>
+            <tr><td>mode</td><td>string</td><td>否</td><td>encrypt 加密（默认）/ decrypt 解密</td></tr>
+          </table>
+        </div>
+        <div class="tool-block">
+          <h3>crypto_des</h3>
+          <p>DES 加解密，与 C# ClearUtil.DESEncrypt / Ly.Tools 秘钥管理完全兼容（MD5 派生密钥 + DES-CBC + PKCS7 + GBK，大写十六进制密文）。不传 key 时使用服务端配置的默认密钥。</p>
+          <table>
+            <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+            <tr><td>text</td><td>string</td><td>是</td><td>明文（加密时）或十六进制密文（解密时）</td></tr>
+            <tr><td>key</td><td>string</td><td>否</td><td>DES 密钥；不传使用服务端 appsetting.json 的 crypto.des_default_key</td></tr>
+            <tr><td>mode</td><td>string</td><td>否</td><td>encrypt 加密（默认）/ decrypt 解密</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-block">
+      <h3>curl 验证示例（以 db 为例，其余端点同理）</h3>
+      <pre id="curlDemo">加载中…</pre>
+      <p class="tip">错误 key 会返回 401：{"error": "无效的 API Key…"}</p>
+    </div>
+  </div>
+
+</main>
+<script>
+let KEY = "";
+const ORIGIN = location.origin;
+
+async function load() {
+  const cfg = await (await fetch("/api/config")).json();
+  KEY = cfg.api_key || "（未配置，请在 appsetting.json 填写 api_key）";
+  document.getElementById("apiKey").textContent = KEY;
+
+  // 每张卡片的接入配置（独立端点 + key）
+  const servers = {};
+  (cfg.mcps || []).forEach(m => {
+    servers[m.name] = { url: `${ORIGIN}${m.path}?key=${KEY}` };
+    const pre = document.getElementById(`cfg-${m.name}`);
+    if (pre) pre.textContent = JSON.stringify({ mcpServers: { [m.name]: { url: `${ORIGIN}${m.path}?key=${KEY}` } } }, null, 2);
+  });
+
+  // 快速开始：默认给全量三端点配置（可自行删减）
+  document.getElementById("traeCfg").textContent = JSON.stringify({ mcpServers: servers }, null, 2);
+
+  document.getElementById("curlDemo").textContent =
+`# 不带 key -> 401
+curl -X POST ${ORIGIN}/mcp/db
+
+# 带 key -> 正常
+curl "${ORIGIN}/mcp/db?key=${KEY}" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json, text/event-stream" \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1.0"}}}'`;
+}
+
+function copyKey() {
+  navigator.clipboard.writeText(KEY);
+}
+function toggleKey() {
+  const el = document.getElementById("apiKey");
+  const btn = document.getElementById("toggleBtn");
+  const show = el.textContent === "••••••••••••";
+  el.textContent = show ? KEY : "••••••••••••";
+  btn.textContent = show ? "隐藏" : "显示";
+}
+function toggleCard(name) {
+  document.getElementById(`detail-${name}`).classList.toggle("hidden");
+  document.getElementById(`card-${name}`).classList.toggle("open");
+}
+load();
+</script>
+</body>
+</html>
